@@ -285,6 +285,18 @@ async fn post_slices_is_not_retried_without_idempotency_key() {
 }
 
 #[tokio::test]
+async fn post_presets_is_not_retried() {
+    let s = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(problem(500, "internal_error"))
+        .mount(&s)
+        .await;
+    let file = superslice::Upload::bytes("a.json", b"{}".to_vec());
+    assert!(client(&s).presets().create(file, None).await.is_err());
+    assert_eq!(s.received_requests().await.unwrap().len(), 1);
+}
+
+#[tokio::test]
 async fn post_slices_is_retried_with_idempotency_key() {
     let s = MockServer::start().await;
     Mock::given(method("POST"))

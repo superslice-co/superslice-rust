@@ -1,6 +1,23 @@
-# superslice
+<p align="center">
+  <a href="https://superslice.co"><img src=".github/banner.png" alt="Superslice for Rust" width="100%"></a>
+</p>
 
-The official Rust library for the Superslice API: slice 3D models on the real Bambu Studio, Creality Print, ElegooSlicer and PrusaSlicer engines and get print time, filament use and a price back.
+<p align="center">
+  <a href="https://github.com/superslice-co/superslice-rust/actions/workflows/ci.yml"><img src="https://github.com/superslice-co/superslice-rust/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/Rust-1.85%2B-121314" alt="Rust 1.85+">
+  <img src="https://img.shields.io/badge/licence-MIT-97d9c2" alt="MIT licence">
+</p>
+
+<p align="center">
+  <a href="https://docs.superslice.co">Docs</a> ·
+  <a href="https://docs.superslice.co/api/post-slices">API reference</a> ·
+  <a href="https://app.superslice.co/keys">Get an API key</a> ·
+  <a href="https://status.superslice.co">Status</a>
+</p>
+
+# Superslice for Rust
+
+Slice 3D models on the real Bambu Studio, Creality Print, ElegooSlicer and PrusaSlicer engines and get print time, filament use and a price back.
 
 ## Install
 

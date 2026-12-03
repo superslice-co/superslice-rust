@@ -101,12 +101,12 @@ pub(crate) struct Req {
 impl Req {
     pub fn new(method: Method, path: impl Into<String>) -> Self {
         Req {
+            retry: method != Method::POST,
             method,
             path: path.into(),
             query: Vec::new(),
             body: Body::None,
             idempotency_key: None,
-            retry: true,
         }
     }
 
