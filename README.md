@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/superslice-co/superslice-rust/actions/workflows/ci.yml"><img src="https://github.com/superslice-co/superslice-rust/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/Rust-1.85%2B-121314" alt="Rust 1.85+">
+  <img src="https://img.shields.io/badge/Rust-stable-121314" alt="Rust stable">
   <img src="https://img.shields.io/badge/licence-MIT-97d9c2" alt="MIT licence">
 </p>
 
