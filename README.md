@@ -23,7 +23,7 @@ Superslice is a slicing API for 3D print quotes: send a model and get print time
 
 ```toml
 [dependencies]
-superslice = { package = "superslice-sdk", version = "0.1" }
+superslice = { package = "superslice-sdk", version = "1.1" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
