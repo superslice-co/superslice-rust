@@ -169,7 +169,7 @@ async fn release_with_at_and_plus_is_url_encoded() {
 
 #[tokio::test]
 async fn maps_every_error_family() {
-    let cases: [(u16, &str); 9] = [
+    let cases: [(u16, &str); 10] = [
         (401, "auth"),
         (403, "perm"),
         (404, "nf"),
@@ -178,6 +178,7 @@ async fn maps_every_error_family() {
         (400, "inv"),
         (413, "inv"),
         (402, "plan"),
+        (410, "retired"),
         (503, "srv"),
     ];
     for (status, _) in cases {
@@ -202,6 +203,7 @@ async fn maps_every_error_family() {
                 | (Error::RateLimit(_), 429)
                 | (Error::InvalidRequest(_), 400 | 413)
                 | (Error::PlanLimit(_), 402)
+                | (Error::Retired(_), 410)
                 | (Error::ServerError(_), 503)
         );
         assert!(ok, "status {status} mapped to {e:?}");

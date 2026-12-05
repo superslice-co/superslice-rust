@@ -128,6 +128,7 @@ Every method returns `superslice::Result<T>`. The `Error` enum has one variant p
 | `Permission` | 403 |
 | `NotFound` | 404 |
 | `Conflict` | 409 |
+| `Retired` | 410 |
 | `RateLimit` | 429 |
 | `InvalidRequest` | 400, 413 |
 | `ServerError` | 5xx |

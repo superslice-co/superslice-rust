@@ -60,6 +60,9 @@ pub enum Error {
     /// 402
     #[error("plan limit reached: {0}")]
     PlanLimit(ApiError),
+    /// 410: the slicer version named, or every version the organisation picked, has retired. Pick a newer version.
+    #[error("release retired: {0}")]
+    Retired(ApiError),
     /// 5xx
     #[error("server error: {0}")]
     ServerError(ApiError),
@@ -96,6 +99,7 @@ impl Error {
             | Error::RateLimit(e)
             | Error::InvalidRequest(e)
             | Error::PlanLimit(e)
+            | Error::Retired(e)
             | Error::ServerError(e)
             | Error::Api(e) => Some(e),
             _ => None,
@@ -136,6 +140,7 @@ impl Error {
             403 => Error::Permission(e),
             404 => Error::NotFound(e),
             409 => Error::Conflict(e),
+            410 => Error::Retired(e),
             429 => Error::RateLimit(e),
             500..=599 => Error::ServerError(e),
             _ => Error::Api(e),
