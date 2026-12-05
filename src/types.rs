@@ -38,7 +38,7 @@ api_enum!(
     ModelSettings, "snake_case", { Preset, Model, Both }
 );
 api_enum!(SettingsSource, "snake_case", { Preset, Model });
-api_enum!(EngineStatus, "snake_case", { Active, Deprecated });
+api_enum!(EngineStatus, "snake_case", { Active, Deprecated, Retired });
 api_enum!(SlicerMode, "snake_case", { Off, Latest, Pick });
 
 impl Slicer {
@@ -285,7 +285,19 @@ pub struct PutPricing {
 pub enum SlicerUpdate {
     Off,
     Latest,
-    Pick { engine_releases: Vec<String> },
+    /// Allow these app versions, each following "latest" presets or staying on one preset version.
+    Pick {
+        versions: Vec<SlicerVersionChoice>,
+    },
+}
+
+/// One app version in `SlicerUpdate::Pick`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SlicerVersionChoice {
+    pub app_version: String,
+    /// "latest" (the default when `None`), or a preset version to stay on.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub presets: Option<String>,
 }
 
 // --------------------------------------------------------------- responses
@@ -473,6 +485,16 @@ resp!(
         pub mode: SlicerMode,
         pub engine_releases: Vec<String>,
         pub default_engine_release: Option<String>,
+        pub versions: Vec<SlicerVersion>,
+    }
+);
+resp!(
+    pub struct SlicerVersion {
+        pub app_version: String,
+        /// "latest", or the preset version this app version stays on.
+        pub presets: String,
+        /// The release it resolves to now, `None` if none is available.
+        pub engine_release: Option<String>,
     }
 );
 resp!(
@@ -489,7 +511,11 @@ resp!(
         pub status: EngineStatus,
         pub supports: EngineSupports,
         pub released_at: Option<String>,
+        /// When this app version came out. Releases sort by it, newest first.
+        pub app_released_at: Option<String>,
         pub retires_at: Option<String>,
+        /// The vendor's change notes for this release.
+        pub notes: Option<String>,
     }
 );
 resp!(

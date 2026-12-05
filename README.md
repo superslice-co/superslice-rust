@@ -92,6 +92,22 @@ let filaments = client.engines().filaments(release, printer).await?;
 let plates = client.engines().plate_types(release, printer).await?;
 ```
 
+`client.engines().list_all()` also returns retired releases, with their dates and the vendor's change notes. A slice's `engine_release` also accepts a bare app version such as `"02.09.02.62"`.
+
+To pin app versions, pick them and say how each tracks presets:
+
+```rust
+use superslice::{Slicer, SlicerUpdate, SlicerVersionChoice};
+
+let pick = SlicerUpdate::Pick {
+    versions: vec![
+        SlicerVersionChoice { app_version: "02.09.01.70".into(), presets: Some("latest".into()) },
+        SlicerVersionChoice { app_version: "02.08.00.67".into(), presets: Some("02.08.00.60".into()) },
+    ],
+};
+client.slicers().update(Slicer::BambuStudio, &pick).await?;
+```
+
 ## Idempotency
 
 Pass an idempotency key to make a slice safe to repeat. Repeating a key returns the same slice, and the library only retries a `POST /v1/slices` when a key is set.

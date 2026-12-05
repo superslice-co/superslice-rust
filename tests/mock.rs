@@ -43,7 +43,10 @@ async fn sends_auth_and_user_agent() {
     Mock::given(method("GET"))
         .and(path("/v1/slices/job_1"))
         .and(header("authorization", "Bearer sk_test"))
-        .and(header("user-agent", "superslice-rust/0.1.0"))
+        .and(header(
+            "user-agent",
+            concat!("superslice-rust/", env!("CARGO_PKG_VERSION")),
+        ))
         .respond_with(ResponseTemplate::new(200).set_body_json(slice_json("job_1", "queued")))
         .expect(1)
         .mount(&s)
@@ -475,9 +478,10 @@ async fn models_presets_pricing_slicers() {
         .mount(&s)
         .await;
     Mock::given(method("PUT")).and(path("/v1/slicers/bambu-studio"))
-        .and(body_json(json!({"mode": "pick", "engine_releases": ["r1"]})))
+        .and(body_json(json!({"mode": "pick", "versions": [{"app_version": "02.09.01.70", "presets": "latest"}]})))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
-            "slicer": "bambu-studio", "mode": "pick", "engine_releases": ["r1"], "default_engine_release": "r1"})))
+            "slicer": "bambu-studio", "mode": "pick", "engine_releases": ["r1"], "default_engine_release": "r1",
+            "versions": [{"app_version": "02.09.01.70", "presets": "latest", "engine_release": "r1"}]})))
         .mount(&s).await;
     Mock::given(method("POST"))
         .and(path("/v1/presets"))
@@ -510,7 +514,10 @@ async fn models_presets_pricing_slicers() {
     assert_eq!(c.pricing().set(&rules).await.unwrap().currency, "USD");
     c.pricing().delete().await.unwrap();
     let up = SlicerUpdate::Pick {
-        engine_releases: vec!["r1".into()],
+        versions: vec![SlicerVersionChoice {
+            app_version: "02.09.01.70".into(),
+            presets: Some("latest".into()),
+        }],
     };
     assert_eq!(
         c.slicers()

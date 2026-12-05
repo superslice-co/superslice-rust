@@ -205,6 +205,14 @@ impl Engines<'_> {
         Ok(r.data)
     }
 
+    /// Like `list`, but also returns retired releases, for a changelog.
+    pub async fn list_all(&self) -> Result<Vec<Engine>> {
+        let mut req = Req::new(Method::GET, "/v1/engines");
+        req.query.push(("status", "all".to_string()));
+        let r: Data<Vec<Engine>> = self.0.request(req).await?;
+        Ok(r.data)
+    }
+
     pub async fn printers(&self, release: &str) -> Result<Vec<Printer>> {
         let req = Req::new(
             Method::GET,
