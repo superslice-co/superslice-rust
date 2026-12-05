@@ -1,0 +1,3459 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Superslice API",
+    "version": "1.1",
+    "description": "Slicing as a service. See https://docs.superslice.co for guides."
+  },
+  "servers": [
+    {
+      "url": "https://api.superslice.co"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "apiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "API key, sk_live_…"
+      }
+    },
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path",
+                "message"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
+        "additionalProperties": false
+      },
+      "Price": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217"
+          },
+          "total_minor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The lines plus the minimum adjustment, in the currency's minor unit"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "basis": {
+                  "type": "string",
+                  "enum": [
+                    "gram",
+                    "hour",
+                    "order",
+                    "percent"
+                  ],
+                  "description": "How a line is charged: per gram of filament, per hour of print time, once per order, or as a percentage of the other lines"
+                },
+                "amount": {
+                  "type": "string",
+                  "description": "The rate used: the line's own, or its different amount for this slice's printer or filament"
+                },
+                "amount_minor": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "name",
+                "basis",
+                "amount",
+                "amount_minor"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "minimum_adjustment_minor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What lifts the total to the lowest price per order"
+          }
+        },
+        "required": [
+          "currency",
+          "total_minor",
+          "lines",
+          "minimum_adjustment_minor"
+        ],
+        "additionalProperties": false
+      },
+      "PricingRules": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Off keeps the rules but stops pricing new slices"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "minimum": {
+            "type": "string",
+            "pattern": "^\\d{1,12}(\\.\\d+)?$",
+            "description": "The lowest total a slice is priced at"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "description": "Shown on the price, such as Filament or Labour"
+                },
+                "basis": {
+                  "type": "string",
+                  "enum": [
+                    "gram",
+                    "hour",
+                    "order",
+                    "percent"
+                  ],
+                  "description": "How a line is charged: per gram of filament, per hour of print time, once per order, or as a percentage of the other lines"
+                },
+                "amount": {
+                  "type": "string",
+                  "pattern": "^\\d{1,12}(\\.\\d+)?$",
+                  "description": "Major units per gram, hour or order; a percentage for basis percent"
+                },
+                "variations": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "filament",
+                          "machine"
+                        ]
+                      },
+                      "slicer": {
+                        "type": "string",
+                        "enum": [
+                          "bambu-studio",
+                          "creality-print",
+                          "elegoo-slicer",
+                          "prusa-slicer"
+                        ]
+                      },
+                      "amount": {
+                        "type": "string"
+                      },
+                      "preset": {
+                        "type": "string",
+                        "description": "The preset's current name"
+                      },
+                      "preset_id": {
+                        "description": "Set for your own presets",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "preset_status": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "validating",
+                              "ready",
+                              "failed"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Your own preset's check; null for built-in presets"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "slicer",
+                      "amount",
+                      "preset",
+                      "preset_id",
+                      "preset_status"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "basis",
+                "amount",
+                "variations"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "ISO 8601 timestamp"
+          }
+        },
+        "required": [
+          "enabled",
+          "currency",
+          "minimum",
+          "lines",
+          "updated_at"
+        ],
+        "additionalProperties": false
+      },
+      "Model": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "fetching",
+              "uploaded",
+              "failed",
+              "deleted"
+            ]
+          },
+          "filename": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "stl",
+              "3mf"
+            ]
+          },
+          "bytes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "const": "download_failed"
+                  },
+                  "message": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "description": "ISO 8601 timestamp"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "ISO 8601 timestamp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "filename",
+          "format",
+          "bytes",
+          "sha256",
+          "source_url",
+          "error",
+          "created_at",
+          "expires_at"
+        ],
+        "additionalProperties": false
+      },
+      "SliceRequest": {
+        "type": "object",
+        "properties": {
+          "slicer": {
+            "type": "string",
+            "enum": [
+              "bambu-studio",
+              "creality-print",
+              "elegoo-slicer",
+              "prusa-slicer"
+            ]
+          },
+          "engine_release": {
+            "description": "A release id such as bambu-studio@02.09.01.70+02.09.00.74, or an app version such as 02.09.01.70 meaning the release the organisation allows for it. Omitted: the slicer's default_engine_release",
+            "type": "string"
+          },
+          "printer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "A system preset name"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "preset_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "A partner preset, pst_…"
+                  }
+                },
+                "required": [
+                  "preset_id"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "process": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "A system preset name"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "preset_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "A partner preset, pst_…"
+                  }
+                },
+                "required": [
+                  "preset_id"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "filament": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "A system preset name"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "preset_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "A partner preset, pst_…"
+                  }
+                },
+                "required": [
+                  "preset_id"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "model_settings": {
+            "description": "For a 3MF: use the preset's process settings, the file's own, or both as two paired slices. Defaults to the organisation's setting",
+            "type": "string",
+            "enum": [
+              "preset",
+              "model",
+              "both"
+            ]
+          },
+          "plate_type": {
+            "type": "string"
+          },
+          "supports": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "type": {
+                "type": "string"
+              },
+              "build_plate_only": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "overrides": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^[^\\r\\n]*$"
+            }
+          },
+          "callback_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "metadata": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "source_url": {
+                    "type": "string",
+                    "maxLength": 2048
+                  },
+                  "filename": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  }
+                },
+                "required": [
+                  "source_url"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "slicer",
+          "printer",
+          "process",
+          "filament",
+          "model"
+        ],
+        "additionalProperties": false
+      },
+      "SliceSettings": {
+        "type": "object",
+        "properties": {
+          "slicer": {
+            "type": "string",
+            "enum": [
+              "bambu-studio",
+              "creality-print",
+              "elegoo-slicer",
+              "prusa-slicer"
+            ]
+          },
+          "engine_release": {
+            "description": "A release id such as bambu-studio@02.09.01.70+02.09.00.74, or an app version such as 02.09.01.70 meaning the release the organisation allows for it. Omitted: the slicer's default_engine_release",
+            "type": "string"
+          },
+          "printer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "A system preset name"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "preset_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "A partner preset, pst_…"
+                  }
+                },
+                "required": [
+                  "preset_id"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "process": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "A system preset name"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "preset_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "A partner preset, pst_…"
+                  }
+                },
+                "required": [
+                  "preset_id"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "filament": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "A system preset name"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "preset_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "A partner preset, pst_…"
+                  }
+                },
+                "required": [
+                  "preset_id"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "model_settings": {
+            "description": "For a 3MF: use the preset's process settings, the file's own, or both as two paired slices. Defaults to the organisation's setting",
+            "type": "string",
+            "enum": [
+              "preset",
+              "model",
+              "both"
+            ]
+          },
+          "plate_type": {
+            "type": "string"
+          },
+          "supports": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "type": {
+                "type": "string"
+              },
+              "build_plate_only": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "overrides": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^[^\\r\\n]*$"
+            }
+          },
+          "callback_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "metadata": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "slicer",
+          "printer",
+          "process",
+          "filament"
+        ],
+        "additionalProperties": false
+      },
+      "Slice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "awaiting_model",
+              "queued",
+              "processing",
+              "succeeded",
+              "failed"
+            ]
+          },
+          "model": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "filename": {
+                "type": "string"
+              },
+              "bytes": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "filename",
+              "bytes"
+            ],
+            "additionalProperties": false
+          },
+          "engine": {
+            "type": "object",
+            "properties": {
+              "release": {
+                "type": "string"
+              },
+              "slicer": {
+                "type": "string",
+                "enum": [
+                  "bambu-studio",
+                  "creality-print",
+                  "elegoo-slicer",
+                  "prusa-slicer"
+                ]
+              },
+              "version": {
+                "type": "string"
+              },
+              "profiles": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "release",
+              "slicer",
+              "version",
+              "profiles"
+            ],
+            "additionalProperties": false
+          },
+          "preset": {
+            "type": "object",
+            "properties": {
+              "printer": {
+                "type": "string"
+              },
+              "process": {
+                "type": "string"
+              },
+              "filament": {
+                "type": "string"
+              },
+              "plate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "printer",
+              "process",
+              "filament",
+              "plate"
+            ],
+            "additionalProperties": false
+          },
+          "overrides": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "print_time_s": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "model_time_s": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "silent_time_s": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "filament_g": {
+                    "type": "number"
+                  },
+                  "filament_mm": {
+                    "type": "number"
+                  },
+                  "support": {
+                    "type": "object",
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "type": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "build_plate_only": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "filament_g": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "print_time_s": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "enabled",
+                      "type",
+                      "build_plate_only",
+                      "filament_g",
+                      "print_time_s"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "plates": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "index": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "print_time_s": {
+                          "type": "number"
+                        },
+                        "model_time_s": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "silent_time_s": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "filament_g": {
+                          "type": "number"
+                        },
+                        "filament_mm": {
+                          "type": "number"
+                        },
+                        "support_filament_g": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "index",
+                        "print_time_s",
+                        "model_time_s",
+                        "silent_time_s",
+                        "filament_g",
+                        "filament_mm",
+                        "support_filament_g"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "applied": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "print_time_s",
+                  "model_time_s",
+                  "silent_time_s",
+                  "filament_g",
+                  "filament_mm",
+                  "support",
+                  "plates",
+                  "applied"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Price"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "From the organisation's pricing rules when the slice succeeded; null without rules"
+          },
+          "settings_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "preset",
+                  "model"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the process settings came from. Null until a model-settings slice finishes"
+          },
+          "paired_slice": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "model_settings both: the other slice of the pair"
+          },
+          "metadata": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "description": "ISO 8601 timestamp"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "ISO 8601 timestamp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "model",
+          "engine",
+          "preset",
+          "overrides",
+          "result",
+          "error",
+          "price",
+          "settings_source",
+          "paired_slice",
+          "metadata",
+          "created_at",
+          "finished_at"
+        ],
+        "additionalProperties": false
+      },
+      "SliceList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Slice"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor"
+        ],
+        "additionalProperties": false
+      },
+      "PresetList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Preset"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "Preset": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slicer": {
+            "type": "string",
+            "enum": [
+              "bambu-studio",
+              "creality-print",
+              "elegoo-slicer",
+              "prusa-slicer"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "machine",
+              "process",
+              "filament"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "base": {
+            "type": "string",
+            "description": "The system preset it builds on"
+          },
+          "settings": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
+            "description": "The settings that differ from the base"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "validating",
+              "ready",
+              "failed"
+            ],
+            "description": "On the slicer's default release; failed only when every release failed"
+          },
+          "releases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "engine_release": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "validating",
+                    "ready",
+                    "failed"
+                  ]
+                },
+                "error": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "validated_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "description": "ISO 8601 timestamp"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "engine_release",
+                "status",
+                "error",
+                "validated_at"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "used_in_pricing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Pricing lines with a different amount for this preset; deleting the preset removes them"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "ISO 8601 timestamp"
+          }
+        },
+        "required": [
+          "id",
+          "slicer",
+          "kind",
+          "name",
+          "base",
+          "settings",
+          "status",
+          "releases",
+          "used_in_pricing",
+          "created_at"
+        ],
+        "additionalProperties": false
+      },
+      "RenamePresetRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "The new name. The preset is checked again on every release"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "PricingResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PricingRules"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "PutPricingRequest": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Off keeps the rules but stops pricing new slices"
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 3,
+            "description": "ISO 4217"
+          },
+          "minimum": {
+            "type": "string",
+            "pattern": "^\\d{1,12}(\\.\\d+)?$",
+            "description": "The lowest total a slice is priced at"
+          },
+          "lines": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "description": "Shown on the price, such as Filament or Labour"
+                },
+                "basis": {
+                  "type": "string",
+                  "enum": [
+                    "gram",
+                    "hour",
+                    "order",
+                    "percent"
+                  ],
+                  "description": "How a line is charged: per gram of filament, per hour of print time, once per order, or as a percentage of the other lines"
+                },
+                "amount": {
+                  "type": "string",
+                  "pattern": "^\\d{1,12}(\\.\\d+)?$",
+                  "description": "Major units per gram, hour or order; a percentage for basis percent"
+                },
+                "variations": {
+                  "default": [],
+                  "description": "A different amount when the slice uses this printer or filament",
+                  "maxItems": 200,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "filament",
+                          "machine"
+                        ]
+                      },
+                      "slicer": {
+                        "type": "string",
+                        "enum": [
+                          "bambu-studio",
+                          "creality-print",
+                          "elegoo-slicer",
+                          "prusa-slicer"
+                        ]
+                      },
+                      "preset": {
+                        "description": "A built-in or your own preset's name",
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "preset_id": {
+                        "description": "Your own preset's id; stays matched when the preset is renamed",
+                        "type": "string"
+                      },
+                      "amount": {
+                        "type": "string",
+                        "pattern": "^\\d{1,12}(\\.\\d+)?$",
+                        "description": "Major units per gram, hour or order; a percentage for basis percent"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "slicer",
+                      "amount"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "basis",
+                "amount",
+                "variations"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "currency",
+          "minimum",
+          "lines"
+        ],
+        "additionalProperties": false
+      },
+      "SlicerList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Slicer"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "PutSlicerRequest": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "const": "off"
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "const": "latest"
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "const": "pick"
+              },
+              "versions": {
+                "minItems": 1,
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "app_version": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The slicer app's version, as GET /v1/engines lists it in version"
+                    },
+                    "presets": {
+                      "description": "latest (the default): follow the newest preset version for this app version. Or one preset version (an engine's profiles) to stay on",
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "app_version"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "mode",
+              "versions"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "examples": [
+          {
+            "mode": "pick",
+            "versions": [
+              {
+                "app_version": "02.09.01.70",
+                "presets": "latest"
+              },
+              {
+                "app_version": "02.08.00.67",
+                "presets": "02.08.00.60"
+              }
+            ]
+          }
+        ]
+      },
+      "Slicer": {
+        "type": "object",
+        "properties": {
+          "slicer": {
+            "type": "string",
+            "enum": [
+              "bambu-studio",
+              "creality-print",
+              "elegoo-slicer",
+              "prusa-slicer"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "off",
+              "latest",
+              "pick"
+            ],
+            "description": "off: refused. latest: the newest release, moving up with each new one. pick: only the chosen app versions"
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "app_version": {
+                  "type": "string"
+                },
+                "presets": {
+                  "type": "string",
+                  "description": "latest, or the preset version this app version stays on"
+                },
+                "engine_release": {
+                  "description": "The release this app version runs on now. Null when no available release matches",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "app_version",
+                "presets",
+                "engine_release"
+              ],
+              "additionalProperties": false
+            },
+            "description": "pick: one entry per chosen app version. latest: the one release followed, presets latest. off: empty"
+          },
+          "engine_releases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Releases requests may name, newest first"
+          },
+          "default_engine_release": {
+            "description": "What a request that names no engine_release runs on",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "slicer",
+          "mode",
+          "versions",
+          "engine_releases",
+          "default_engine_release"
+        ],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "slicer": "bambu-studio",
+            "mode": "pick",
+            "versions": [
+              {
+                "app_version": "02.09.01.70",
+                "presets": "latest",
+                "engine_release": "bambu-studio@02.09.01.70+02.09.00.74"
+              },
+              {
+                "app_version": "02.08.00.67",
+                "presets": "02.08.00.60",
+                "engine_release": "bambu-studio@02.08.00.67+02.08.00.60"
+              }
+            ],
+            "engine_releases": [
+              "bambu-studio@02.09.01.70+02.09.00.74",
+              "bambu-studio@02.08.00.67+02.08.00.60"
+            ],
+            "default_engine_release": "bambu-studio@02.09.01.70+02.09.00.74"
+          }
+        ]
+      },
+      "EngineList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "slicer": {
+                  "type": "string",
+                  "enum": [
+                    "bambu-studio",
+                    "creality-print",
+                    "elegoo-slicer",
+                    "prusa-slicer"
+                  ]
+                },
+                "version": {
+                  "type": "string"
+                },
+                "profiles": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "deprecated",
+                    "retired"
+                  ],
+                  "description": "retired only with ?status=all"
+                },
+                "supports": {
+                  "type": "object",
+                  "properties": {
+                    "types": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "types"
+                  ],
+                  "additionalProperties": false
+                },
+                "released_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "description": "ISO 8601 timestamp"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "When this release (app and profiles) came out"
+                },
+                "app_released_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "description": "ISO 8601 timestamp"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "When this app version came out. Releases sort by it first, newest first"
+                },
+                "retires_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "description": "ISO 8601 timestamp"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "notes": {
+                  "description": "The vendor's change notes for this release",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "slicer",
+                "version",
+                "profiles",
+                "status",
+                "supports",
+                "released_at",
+                "app_released_at",
+                "retires_at",
+                "notes"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "PrinterList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "printer_model": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "plate_types": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "default_process": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "default_filament": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "unsupported": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "printer_model",
+                "plate_types",
+                "default_process",
+                "default_filament",
+                "unsupported"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "ProcessList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "vendor": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "vendor"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "FilamentList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "vendor": {
+                  "type": "string"
+                },
+                "plate_types": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "density": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "vendor",
+                "plate_types",
+                "density"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "PlateTypeList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "paths": {
+    "/v1/models/{id}": {
+      "get": {
+        "summary": "Get a model",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-scope": "slices:read",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Model"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing scope",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a model's file",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-scope": "slices:write",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Model"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing scope",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/slices": {
+      "post": {
+        "summary": "Create a slice: upload the file with its settings as multipart, or send JSON naming a model by id or source_url",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-scope": "slices:write",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Repeating a key returns the same slice; a different body with the same key is a 409",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SliceRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file",
+                  "request"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "The .stl or .3mf model"
+                  },
+                  "request": {
+                    "type": "string",
+                    "contentMediaType": "application/json",
+                    "contentSchema": {
+                      "$ref": "#/components/schemas/SliceSettings"
+                    },
+                    "description": "The slice settings as JSON"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted. A cache hit is already succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Slice"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Plan limit reached: slice_limit_reached (slices this period) or plan_limit_reached (presets)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing scope",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "engine_release_retired: the slicer version retired; pick a newer one",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "File over the size limit",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "List slices, newest first",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-scope": "slices:read",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "1 to 200, default 50",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor from the previous page",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SliceList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing scope",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/slices/{id}": {
+      "get": {
+        "summary": "Get a slice",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-scope": "slices:read",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Slice"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing scope",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/presets": {
+      "post": {
+        "summary": "Upload presets exported from a desktop slicer",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-scope": "slices:write",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": ".json, .zip, .bbscfg or .bbsflmt (Bambu Studio, Creality Print, ElegooSlicer), or .ini (PrusaSlicer). At most 1 MB"
+                  },
+                  "slicer": {
+                    "type": "string",
+                    "description": "Which slicer the presets are for. Needed except for .ini",
+                    "enum": [
+                      "bambu-studio",
+                      "creality-print",
+                      "elegoo-slicer",
+                      "prusa-slicer"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "One preset per preset in the file, each validating on the allowed releases",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresetList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Plan limit reached: slice_limit_reached (slices this period) or plan_limit_reached (presets)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing scope",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "File over the size limit",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "List partner presets",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-scope": "slices:read",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresetList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing scope",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/presets/{id}": {
+      "get": {
+        "summary": "Get a partner preset",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-scope": "slices:read",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preset"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing scope",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Rename a partner preset. It validates again on every allowed release",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-scope": "slices:write",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenamePresetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preset"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing scope",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a partner preset and its resolved bodies",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-scope": "slices:write",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Missing or wrong API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing scope",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pricing": {
+      "get": {
+        "summary": "The organisation's pricing rules, or null",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-scope": "slices:read",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing scope",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Set the pricing rules. Slices that succeed from now on carry a price",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-scope": "slices:write",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutPricingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing scope",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove the pricing rules. Slices stop carrying a price",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-scope": "slices:write",
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "401": {
+            "description": "Missing or wrong API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing scope",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/slicers": {
+      "get": {
+        "summary": "Which slicers and versions the organisation's slices run on",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-scope": "slices:read",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SlicerList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing scope",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/slicers/{slicer}": {
+      "put": {
+        "summary": "Turn a slicer off, follow its latest release, or allow only chosen app versions",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-scope": "slices:write",
+        "parameters": [
+          {
+            "name": "slicer",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutSlicerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Slicer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing scope",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/engines": {
+      "get": {
+        "summary": "Engine releases, newest first per slicer. Public: no key needed",
+        "security": [
+          {},
+          {
+            "apiKey": []
+          }
+        ],
+        "x-scope": "catalogue:read",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "all: include retired releases, for a changelog",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing scope",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/engines/{release}/printers": {
+      "get": {
+        "summary": "Printer presets in a release. Public: no key needed",
+        "security": [
+          {},
+          {
+            "apiKey": []
+          }
+        ],
+        "x-scope": "catalogue:read",
+        "parameters": [
+          {
+            "name": "release",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrinterList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing scope",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/engines/{release}/processes": {
+      "get": {
+        "summary": "Process presets for a printer. Public: no key needed",
+        "security": [
+          {},
+          {
+            "apiKey": []
+          }
+        ],
+        "x-scope": "catalogue:read",
+        "parameters": [
+          {
+            "name": "release",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "printer",
+            "in": "query",
+            "required": true,
+            "description": "Printer preset name",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing scope",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/engines/{release}/filaments": {
+      "get": {
+        "summary": "Filament presets for a printer. Public: no key needed",
+        "security": [
+          {},
+          {
+            "apiKey": []
+          }
+        ],
+        "x-scope": "catalogue:read",
+        "parameters": [
+          {
+            "name": "release",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "printer",
+            "in": "query",
+            "required": true,
+            "description": "Printer preset name",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilamentList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing scope",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/engines/{release}/plate-types": {
+      "get": {
+        "summary": "Plate types a printer accepts. Public: no key needed",
+        "security": [
+          {},
+          {
+            "apiKey": []
+          }
+        ],
+        "x-scope": "catalogue:read",
+        "parameters": [
+          {
+            "name": "release",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "printer",
+            "in": "query",
+            "required": true,
+            "description": "Printer preset name",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlateTypeList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing scope",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

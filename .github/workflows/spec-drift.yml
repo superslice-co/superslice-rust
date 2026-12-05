@@ -1,0 +1,14 @@
+name: spec-drift
+# Fails and opens an "API spec drift" issue when the live API spec moves past .github/openapi.json.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "27 * * * *"
+  workflow_dispatch:
+jobs:
+  drift:
+    permissions:
+      contents: read
+      issues: write
+    uses: superslice-co/.github/.github/workflows/spec-drift.yml@main
