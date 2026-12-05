@@ -25,7 +25,7 @@ The crate is not yet published to crates.io. Until it is, install it from GitHub
 
 ```toml
 [dependencies]
-superslice = { git = "https://github.com/superslice-co/superslice-rust" }
+superslice = { package = "superslice-sdk", git = "https://github.com/superslice-co/superslice-rust" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
