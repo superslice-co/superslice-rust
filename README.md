@@ -21,11 +21,9 @@ Superslice is a slicing API for 3D print quotes: send a model and get print time
 
 ## Install
 
-The crate is not yet published to crates.io. Until it is, install it from GitHub:
-
 ```toml
 [dependencies]
-superslice = { package = "superslice-sdk", git = "https://github.com/superslice-co/superslice-rust" }
+superslice = { package = "superslice-sdk", version = "0.1" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
