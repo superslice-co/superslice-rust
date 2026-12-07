@@ -571,3 +571,28 @@ fn webhooks_verify_public_api() {
         Err(Error::Signature(_))
     ));
 }
+
+#[test]
+fn variations_send_only_their_kinds_fields() {
+    let supports = VariationInput {
+        kind: VariationKind::Supports,
+        value: Some("on".into()),
+        amount: "0.3".into(),
+        ..Default::default()
+    };
+    assert_eq!(
+        serde_json::to_value(&supports).unwrap(),
+        json!({"kind": "supports", "value": "on", "amount": "0.3"})
+    );
+    let preset = VariationInput {
+        kind: VariationKind::Process,
+        slicer: Some(Slicer::BambuStudio),
+        preset: Some("0.12mm Fine".into()),
+        amount: "2".into(),
+        ..Default::default()
+    };
+    assert_eq!(
+        serde_json::to_value(&preset).unwrap(),
+        json!({"kind": "process", "slicer": "bambu-studio", "preset": "0.12mm Fine", "amount": "2"})
+    );
+}

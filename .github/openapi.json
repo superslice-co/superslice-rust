@@ -97,7 +97,7 @@
                 },
                 "amount": {
                   "type": "string",
-                  "description": "The rate used: the line's own, or its different amount for this slice's printer or filament"
+                  "description": "The rate used: the line's own, or its different amount for this slice's printer, filament, quality, supports, a setting or metadata"
                 },
                 "amount_minor": {
                   "type": "integer",
@@ -173,64 +173,20 @@
                 "variations": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "properties": {
-                      "kind": {
-                        "type": "string",
-                        "enum": [
-                          "filament",
-                          "machine"
-                        ]
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/PresetVariationObject"
                       },
-                      "slicer": {
-                        "type": "string",
-                        "enum": [
-                          "bambu-studio",
-                          "creality-print",
-                          "elegoo-slicer",
-                          "prusa-slicer"
-                        ]
+                      {
+                        "$ref": "#/components/schemas/SupportsVariation"
                       },
-                      "amount": {
-                        "type": "string"
+                      {
+                        "$ref": "#/components/schemas/SettingVariation"
                       },
-                      "preset": {
-                        "type": "string",
-                        "description": "The preset's current name"
-                      },
-                      "preset_id": {
-                        "description": "Set for your own presets",
-                        "type": [
-                          "string",
-                          "null"
-                        ]
-                      },
-                      "preset_status": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "enum": [
-                              "validating",
-                              "ready",
-                              "failed"
-                            ]
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ],
-                        "description": "Your own preset's check; null for built-in presets"
+                      {
+                        "$ref": "#/components/schemas/MetadataVariation"
                       }
-                    },
-                    "required": [
-                      "kind",
-                      "slicer",
-                      "amount",
-                      "preset",
-                      "preset_id",
-                      "preset_status"
-                    ],
-                    "additionalProperties": false
+                    ]
                   }
                 }
               },
@@ -254,6 +210,216 @@
           "minimum",
           "lines",
           "updated_at"
+        ],
+        "additionalProperties": false
+      },
+      "PresetVariation": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "filament",
+              "machine",
+              "process"
+            ],
+            "description": "machine is a printer with its nozzle; process is the print settings, such as a layer height"
+          },
+          "slicer": {
+            "type": "string",
+            "enum": [
+              "bambu-studio",
+              "creality-print",
+              "elegoo-slicer",
+              "prusa-slicer"
+            ]
+          },
+          "preset": {
+            "description": "A built-in or your own preset's name",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "preset_id": {
+            "description": "Your own preset's id; stays matched when the preset is renamed",
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^\\d{1,12}(\\.\\d+)?$",
+            "description": "Major units per gram, hour or order; a percentage for basis percent"
+          }
+        },
+        "required": [
+          "kind",
+          "slicer",
+          "amount"
+        ],
+        "additionalProperties": false
+      },
+      "PresetVariationObject": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "filament",
+              "machine",
+              "process"
+            ]
+          },
+          "slicer": {
+            "type": "string",
+            "enum": [
+              "bambu-studio",
+              "creality-print",
+              "elegoo-slicer",
+              "prusa-slicer"
+            ]
+          },
+          "amount": {
+            "type": "string"
+          },
+          "preset": {
+            "type": "string",
+            "description": "The preset's current name"
+          },
+          "preset_id": {
+            "description": "Set for your own presets",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "preset_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "validating",
+                  "ready",
+                  "failed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Your own preset's check; null for built-in presets"
+          }
+        },
+        "required": [
+          "kind",
+          "slicer",
+          "amount",
+          "preset",
+          "preset_id",
+          "preset_status"
+        ],
+        "additionalProperties": false
+      },
+      "SupportsVariation": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "supports"
+          },
+          "value": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
+            ],
+            "description": "Matches a slice that came out with supports or without; supports a preset or 3MF turns on count"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^\\d{1,12}(\\.\\d+)?$",
+            "description": "Major units per gram, hour or order; a percentage for basis percent"
+          }
+        },
+        "required": [
+          "kind",
+          "value",
+          "amount"
+        ],
+        "additionalProperties": false
+      },
+      "SettingVariation": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "setting"
+          },
+          "slicer": {
+            "type": "string",
+            "enum": [
+              "bambu-studio",
+              "creality-print",
+              "elegoo-slicer",
+              "prusa-slicer"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "A setting the slice changed through overrides, such as sparse_infill_density"
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "description": "The value it was set to, such as 50%"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^\\d{1,12}(\\.\\d+)?$",
+            "description": "Major units per gram, hour or order; a percentage for basis percent"
+          }
+        },
+        "required": [
+          "kind",
+          "slicer",
+          "key",
+          "value",
+          "amount"
+        ],
+        "additionalProperties": false
+      },
+      "MetadataVariation": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "metadata"
+          },
+          "key": {
+            "type": "string",
+            "pattern": "^[\\w.-]{1,40}$",
+            "description": "A metadata key the slice was sent with, such as colour"
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "description": "The value it had, compared as text, such as Gold"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^\\d{1,12}(\\.\\d+)?$",
+            "description": "Major units per gram, hour or order; a percentage for basis percent"
+          }
+        },
+        "required": [
+          "kind",
+          "key",
+          "value",
+          "amount"
         ],
         "additionalProperties": false
       },
@@ -1330,50 +1496,24 @@
                 },
                 "variations": {
                   "default": [],
-                  "description": "A different amount when the slice uses this printer or filament",
+                  "description": "A different amount when the slice matches; the first match in the list wins",
                   "maxItems": 200,
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "properties": {
-                      "kind": {
-                        "type": "string",
-                        "enum": [
-                          "filament",
-                          "machine"
-                        ]
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/PresetVariation"
                       },
-                      "slicer": {
-                        "type": "string",
-                        "enum": [
-                          "bambu-studio",
-                          "creality-print",
-                          "elegoo-slicer",
-                          "prusa-slicer"
-                        ]
+                      {
+                        "$ref": "#/components/schemas/SupportsVariation"
                       },
-                      "preset": {
-                        "description": "A built-in or your own preset's name",
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 200
+                      {
+                        "$ref": "#/components/schemas/SettingVariation"
                       },
-                      "preset_id": {
-                        "description": "Your own preset's id; stays matched when the preset is renamed",
-                        "type": "string"
-                      },
-                      "amount": {
-                        "type": "string",
-                        "pattern": "^\\d{1,12}(\\.\\d+)?$",
-                        "description": "Major units per gram, hour or order; a percentage for basis percent"
+                      {
+                        "$ref": "#/components/schemas/MetadataVariation"
                       }
-                    },
-                    "required": [
-                      "kind",
-                      "slicer",
-                      "amount"
-                    ],
-                    "additionalProperties": false
+                    ]
                   }
                 }
               },
@@ -2343,7 +2483,7 @@
                   "file": {
                     "type": "string",
                     "format": "binary",
-                    "description": ".json, .zip, .bbscfg or .bbsflmt (Bambu Studio, Creality Print, ElegooSlicer), or .ini (PrusaSlicer). At most 1 MB"
+                    "description": ".json, .zip, .bbscfg, .bbsflmt, .elegoo_printer or .elegoo_filament (Bambu Studio, Creality Print, ElegooSlicer), or .ini (PrusaSlicer). At most 1 MB"
                   },
                   "slicer": {
                     "type": "string",

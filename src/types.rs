@@ -32,7 +32,10 @@ api_enum!(
     /// How a pricing line is charged.
     Basis, "snake_case", { Gram, Hour, Order, Percent }
 );
-api_enum!(VariationKind, "snake_case", { Filament, Machine });
+api_enum!(
+    /// What a pricing variation matches: a preset, supports, a setting the slice changed or its metadata.
+    VariationKind, "snake_case", { Filament, Machine, Process, Supports, Setting, Metadata }
+);
 api_enum!(
     /// For a 3MF: which process settings count.
     ModelSettings, "snake_case", { Preset, Model, Both }
@@ -258,15 +261,23 @@ pub struct PricingLineInput {
     pub variations: Vec<VariationInput>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+/// A different amount when a slice matches; the first match wins. Preset kinds use `slicer` and `preset` or `preset_id`,
+/// `Supports` uses `value` "on" or "off", `Setting` uses `slicer`, `key` and `value`, `Metadata` uses `key` and `value`.
+/// Fill what the kind uses and end with `..Default::default()`.
+#[derive(Debug, Clone, Default, Serialize)]
 pub struct VariationInput {
     pub kind: VariationKind,
-    pub slicer: Slicer,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub slicer: Option<Slicer>,
     pub amount: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub preset: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub preset_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub value: Option<String>,
 }
 
 /// Body of `pricing().set`. Amounts are decimal strings, never floats.
@@ -460,6 +471,10 @@ resp!(
         pub preset: String,
         pub preset_id: Option<String>,
         pub preset_status: Option<PresetStatus>,
+        /// Setting variations: the setting. Metadata variations: the metadata key.
+        pub key: Option<String>,
+        /// Supports variations: "on" or "off". Setting and metadata variations: the value that matches.
+        pub value: Option<String>,
     }
 );
 resp!(
