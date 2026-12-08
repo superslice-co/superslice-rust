@@ -113,9 +113,11 @@ client.slicers().update(Slicer::BambuStudio, &pick).await?;
 Pass an idempotency key to make a slice safe to repeat. Repeating an idempotency key returns the same slice, and the library only retries a `POST /v1/slices` when a key is set.
 
 ```rust
-let params = params.idempotency_key("order-1042");
+let params = params.idempotency_key("order-1042-line-1");
 let slice = client.slices().create(params).await?;
 ```
+
+Use one key per quote request, such as the order id plus the line item id, or a UUID you save with the line. A second file in the same order, or a shopper who changes the file or settings, needs a new key. The same key with a different file or settings returns `Error::Conflict` (`idempotency_conflict`).
 
 ## Errors
 
