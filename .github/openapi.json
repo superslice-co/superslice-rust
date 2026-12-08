@@ -235,13 +235,13 @@
             ]
           },
           "preset": {
-            "description": "A built-in or your own preset's name",
+            "description": "A system or partner preset's name",
             "type": "string",
             "minLength": 1,
             "maxLength": 200
           },
           "preset_id": {
-            "description": "Your own preset's id; stays matched when the preset is renamed",
+            "description": "A partner preset's id; stays matched when the preset is renamed",
             "type": "string"
           },
           "amount": {
@@ -285,7 +285,7 @@
             "description": "The preset's current name"
           },
           "preset_id": {
-            "description": "Set for your own presets",
+            "description": "Set for partner presets",
             "type": [
               "string",
               "null"
@@ -305,7 +305,7 @@
                 "type": "null"
               }
             ],
-            "description": "Your own preset's check; null for built-in presets"
+            "description": "A partner preset's validation status; null for system presets"
           }
         },
         "required": [
@@ -626,7 +626,18 @@
           "plate_type": {
             "type": "string"
           },
+          "scale": {
+            "description": "The model's size in percent, 10 to 1000; 100 is as uploaded. Not available on creality-print",
+            "type": "number",
+            "minimum": 10,
+            "maximum": 1000
+          },
+          "orient": {
+            "description": "Let the slicer turn the model to the orientation it prints best in. Only bambu-studio and elegoo-slicer can",
+            "type": "boolean"
+          },
           "supports": {
+            "description": "Omitted fields keep the preset's value. Without enabled, the organisation's supports setting decides",
             "type": "object",
             "properties": {
               "enabled": {
@@ -803,7 +814,18 @@
           "plate_type": {
             "type": "string"
           },
+          "scale": {
+            "description": "The model's size in percent, 10 to 1000; 100 is as uploaded. Not available on creality-print",
+            "type": "number",
+            "minimum": 10,
+            "maximum": 1000
+          },
+          "orient": {
+            "description": "Let the slicer turn the model to the orientation it prints best in. Only bambu-studio and elegoo-slicer can",
+            "type": "boolean"
+          },
           "supports": {
+            "description": "Omitted fields keep the preset's value. Without enabled, the organisation's supports setting decides",
             "type": "object",
             "properties": {
               "enabled": {
@@ -909,10 +931,12 @@
                 ]
               },
               "version": {
-                "type": "string"
+                "type": "string",
+                "description": "The slicer version"
               },
               "profiles": {
-                "type": "string"
+                "type": "string",
+                "description": "The preset version"
               }
             },
             "required": [
@@ -958,6 +982,17 @@
             "additionalProperties": {
               "type": "string"
             }
+          },
+          "scale": {
+            "description": "The model's size in percent; null when sliced as uploaded",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "orient": {
+            "type": "boolean",
+            "description": "Whether the slicer chose the model's orientation"
           },
           "result": {
             "anyOf": [
@@ -1222,6 +1257,8 @@
           "engine",
           "preset",
           "overrides",
+          "scale",
+          "orient",
           "result",
           "error",
           "price",
@@ -1598,7 +1635,7 @@
                       "description": "The slicer app's version, as GET /v1/engines lists it in version"
                     },
                     "presets": {
-                      "description": "latest (the default): follow the newest preset version for this app version. Or one preset version (an engine's profiles) to stay on",
+                      "description": "latest (the default): follow the newest preset version for this slicer version. Or one preset version to stay on",
                       "type": "string",
                       "minLength": 1
                     }
@@ -1751,10 +1788,12 @@
                   ]
                 },
                 "version": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "The slicer version"
                 },
                 "profiles": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "The preset version"
                 },
                 "status": {
                   "type": "string",
@@ -1763,7 +1802,7 @@
                     "deprecated",
                     "retired"
                   ],
-                  "description": "retired only with ?status=all"
+                  "description": "deprecated means retiring: still usable until its retirement date. retired only with ?status=all"
                 },
                 "supports": {
                   "type": "object",
@@ -1790,7 +1829,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "When this release (app and profiles) came out"
+                  "description": "When this release (slicer version and preset version) came out"
                 },
                 "app_released_at": {
                   "anyOf": [
@@ -2007,7 +2046,7 @@
   "paths": {
     "/v1/models/{id}": {
       "get": {
-        "summary": "Get a model",
+        "summary": "Get a model: its file name, size and expiry",
         "security": [
           {
             "apiKey": []
@@ -2078,7 +2117,7 @@
         }
       },
       "delete": {
-        "summary": "Delete a model's file",
+        "summary": "Delete a model's file before it expires",
         "security": [
           {
             "apiKey": []
@@ -2161,7 +2200,7 @@
     },
     "/v1/slices": {
       "post": {
-        "summary": "Create a slice: upload the file with its settings as multipart, or send JSON naming a model by id or source_url",
+        "summary": "Create a slice from an upload, a model id or a URL",
         "security": [
           {
             "apiKey": []
@@ -2317,7 +2356,7 @@
         }
       },
       "get": {
-        "summary": "List slices, newest first",
+        "summary": "List your organisation's slices, newest first",
         "security": [
           {
             "apiKey": []
@@ -2390,7 +2429,7 @@
     },
     "/v1/slices/{id}": {
       "get": {
-        "summary": "Get a slice",
+        "summary": "Get a slice with its status and result",
         "security": [
           {
             "apiKey": []
@@ -2463,7 +2502,7 @@
     },
     "/v1/presets": {
       "post": {
-        "summary": "Upload presets exported from a desktop slicer",
+        "summary": "Upload partner presets exported from a desktop slicer",
         "security": [
           {
             "apiKey": []
@@ -2584,7 +2623,7 @@
         }
       },
       "get": {
-        "summary": "List partner presets",
+        "summary": "List partner presets with their validation status",
         "security": [
           {
             "apiKey": []
@@ -2637,7 +2676,7 @@
     },
     "/v1/presets/{id}": {
       "get": {
-        "summary": "Get a partner preset",
+        "summary": "Get a partner preset with its validation results",
         "security": [
           {
             "apiKey": []
@@ -2708,7 +2747,7 @@
         }
       },
       "patch": {
-        "summary": "Rename a partner preset. It validates again on every allowed release",
+        "summary": "Rename a partner preset and validate it again",
         "security": [
           {
             "apiKey": []
@@ -2809,7 +2848,7 @@
         }
       },
       "delete": {
-        "summary": "Delete a partner preset and its resolved bodies",
+        "summary": "Delete a partner preset",
         "security": [
           {
             "apiKey": []
@@ -2875,7 +2914,7 @@
     },
     "/v1/pricing": {
       "get": {
-        "summary": "The organisation's pricing rules, or null",
+        "summary": "Get the organisation's pricing rules",
         "security": [
           {
             "apiKey": []
@@ -2926,7 +2965,7 @@
         }
       },
       "put": {
-        "summary": "Set the pricing rules. Slices that succeed from now on carry a price",
+        "summary": "Set the pricing rules that price every slice",
         "security": [
           {
             "apiKey": []
@@ -2997,7 +3036,7 @@
         }
       },
       "delete": {
-        "summary": "Remove the pricing rules. Slices stop carrying a price",
+        "summary": "Remove the pricing rules so slices stop carrying a price",
         "security": [
           {
             "apiKey": []
@@ -3043,7 +3082,7 @@
     },
     "/v1/slicers": {
       "get": {
-        "summary": "Which slicers and versions the organisation's slices run on",
+        "summary": "Which slicer versions your organisation's slices run on",
         "security": [
           {
             "apiKey": []
@@ -3096,7 +3135,7 @@
     },
     "/v1/slicers/{slicer}": {
       "put": {
-        "summary": "Turn a slicer off, follow its latest release, or allow only chosen app versions",
+        "summary": "Turn a slicer off, follow its latest or choose versions",
         "security": [
           {
             "apiKey": []
@@ -3189,7 +3228,8 @@
     },
     "/v1/engines": {
       "get": {
-        "summary": "Engine releases, newest first per slicer. Public: no key needed",
+        "summary": "List engine releases, newest first for each slicer",
+        "description": "Public: works without an API key. A key you do send must be valid.",
         "security": [
           {},
           {
@@ -3254,7 +3294,8 @@
     },
     "/v1/engines/{release}/printers": {
       "get": {
-        "summary": "Printer presets in a release. Public: no key needed",
+        "summary": "List the printer presets in an engine release",
+        "description": "Public: works without an API key. A key you do send must be valid.",
         "security": [
           {},
           {
@@ -3328,7 +3369,8 @@
     },
     "/v1/engines/{release}/processes": {
       "get": {
-        "summary": "Process presets for a printer. Public: no key needed",
+        "summary": "List the process presets for a printer",
+        "description": "Public: works without an API key. A key you do send must be valid.",
         "security": [
           {},
           {
@@ -3421,7 +3463,8 @@
     },
     "/v1/engines/{release}/filaments": {
       "get": {
-        "summary": "Filament presets for a printer. Public: no key needed",
+        "summary": "List the filament presets for a printer",
+        "description": "Public: works without an API key. A key you do send must be valid.",
         "security": [
           {},
           {
@@ -3514,7 +3557,8 @@
     },
     "/v1/engines/{release}/plate-types": {
       "get": {
-        "summary": "Plate types a printer accepts. Public: no key needed",
+        "summary": "List the plate types a printer accepts",
+        "description": "Public: works without an API key. A key you do send must be valid.",
         "security": [
           {},
           {
@@ -3548,6 +3592,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PlateTypeList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }

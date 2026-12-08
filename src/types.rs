@@ -157,6 +157,12 @@ pub struct CreateSlice {
     pub plate_type: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub model_settings: Option<ModelSettings>,
+    /// The model's size in percent, 10 to 1000; 100 is as uploaded. Not on creality-print.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scale: Option<f64>,
+    /// Let the slicer turn the model to print best. bambu-studio and elegoo-slicer only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub orient: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub supports: Option<Supports>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -189,6 +195,8 @@ impl CreateSlice {
             engine_release: None,
             plate_type: None,
             model_settings: None,
+            scale: None,
+            orient: None,
             supports: None,
             overrides: None,
             callback_url: None,
@@ -232,6 +240,16 @@ impl CreateSlice {
 
     pub fn plate_type(mut self, plate_type: impl Into<String>) -> Self {
         self.plate_type = Some(plate_type.into());
+        self
+    }
+
+    pub fn scale(mut self, percent: f64) -> Self {
+        self.scale = Some(percent);
+        self
+    }
+
+    pub fn orient(mut self, orient: bool) -> Self {
+        self.orient = Some(orient);
         self
     }
 
@@ -416,6 +434,9 @@ resp!(
         pub engine: SliceEngine,
         pub preset: SlicePreset,
         pub overrides: HashMap<String, String>,
+        /// None when sliced as uploaded.
+        pub scale: Option<f64>,
+        pub orient: bool,
         pub result: Option<SliceResult>,
         pub error: Option<ApiProblem>,
         pub price: Option<Price>,
