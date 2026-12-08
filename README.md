@@ -92,9 +92,9 @@ let filaments = client.engines().filaments(release, printer).await?;
 let plates = client.engines().plate_types(release, printer).await?;
 ```
 
-`client.engines().list_all()` also returns retired releases, with their dates and the vendor's change notes. A slice's `engine_release` also accepts a bare app version such as `"02.09.02.62"`.
+`client.engines().list_all()` also returns retired releases, with their dates and the vendor's change notes. A slice's `engine_release` also accepts a bare slicer version such as `"02.09.02.62"`.
 
-To pin app versions, pick them and say how each tracks presets:
+To choose slicer versions, list them and give each a preset version, or `latest` to follow new ones:
 
 ```rust
 use superslice::{Slicer, SlicerUpdate, SlicerVersionChoice};
@@ -110,7 +110,7 @@ client.slicers().update(Slicer::BambuStudio, &pick).await?;
 
 ## Idempotency
 
-Pass an idempotency key to make a slice safe to repeat. Repeating a key returns the same slice, and the library only retries a `POST /v1/slices` when a key is set.
+Pass an idempotency key to make a slice safe to repeat. Repeating an idempotency key returns the same slice, and the library only retries a `POST /v1/slices` when a key is set.
 
 ```rust
 let params = params.idempotency_key("order-1042");
@@ -149,7 +149,9 @@ match client.slices().get("job_missing").await {
 
 Each request is retried up to `max_retries` times (default 2). On 429 the library waits `Retry-After` seconds (1 second if absent). On 5xx and network errors it waits 0.5 s, then 1 s, then 2 s. `GET`, `PUT`, `PATCH` and `DELETE` retry freely. `POST /v1/slices` retries only with an idempotency key.
 
-## Webhooks
+## Callbacks
+
+The library calls them webhooks, so the code is in the `webhooks` module.
 
 Verify the raw request bytes before parsing them:
 
