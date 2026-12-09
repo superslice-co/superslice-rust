@@ -22,7 +22,7 @@ macro_rules! api_enum {
     };
 }
 
-api_enum!(Slicer, "kebab-case", { BambuStudio, CrealityPrint, ElegooSlicer, PrusaSlicer });
+api_enum!(Slicer, "kebab-case", { BambuStudio, CrealityPrint, ElegooSlicer, OrcaSlicer, PrusaSlicer });
 api_enum!(SliceStatus, "snake_case", { AwaitingModel, Queued, Processing, Succeeded, Failed });
 api_enum!(ModelStatus, "snake_case", { Fetching, Uploaded, Failed, Deleted });
 api_enum!(ModelFormat, "snake_case", { Stl, #[serde(rename = "3mf")] ThreeMf });
@@ -50,6 +50,7 @@ impl Slicer {
             Slicer::BambuStudio => "bambu-studio",
             Slicer::CrealityPrint => "creality-print",
             Slicer::ElegooSlicer => "elegoo-slicer",
+            Slicer::OrcaSlicer => "orca-slicer",
             Slicer::PrusaSlicer => "prusa-slicer",
             Slicer::Unknown => "unknown",
         }
@@ -160,7 +161,7 @@ pub struct CreateSlice {
     /// The model's size in percent, 10 to 1000; 100 is as uploaded. Not on creality-print.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scale: Option<f64>,
-    /// Let the slicer turn the model to print best. bambu-studio and elegoo-slicer only.
+    /// Let the slicer turn the model to print best. bambu-studio, elegoo-slicer and orca-slicer only.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub orient: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -557,6 +558,7 @@ resp!(
 resp!(
     pub struct Printer {
         pub name: String,
+        pub vendor: String,
         pub printer_model: Option<String>,
         pub plate_types: Option<Vec<String>>,
         pub default_process: Option<String>,

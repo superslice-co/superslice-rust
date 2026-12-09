@@ -231,6 +231,7 @@
               "bambu-studio",
               "creality-print",
               "elegoo-slicer",
+              "orca-slicer",
               "prusa-slicer"
             ]
           },
@@ -274,6 +275,7 @@
               "bambu-studio",
               "creality-print",
               "elegoo-slicer",
+              "orca-slicer",
               "prusa-slicer"
             ]
           },
@@ -359,6 +361,7 @@
               "bambu-studio",
               "creality-print",
               "elegoo-slicer",
+              "orca-slicer",
               "prusa-slicer"
             ]
           },
@@ -538,6 +541,7 @@
               "bambu-studio",
               "creality-print",
               "elegoo-slicer",
+              "orca-slicer",
               "prusa-slicer"
             ]
           },
@@ -633,7 +637,7 @@
             "maximum": 1000
           },
           "orient": {
-            "description": "Let the slicer turn the model to the orientation it prints best in. Only bambu-studio and elegoo-slicer can",
+            "description": "Let the slicer turn the model to the orientation it prints best in. Only bambu-studio, elegoo-slicer and orca-slicer can",
             "type": "boolean"
           },
           "supports": {
@@ -726,6 +730,7 @@
               "bambu-studio",
               "creality-print",
               "elegoo-slicer",
+              "orca-slicer",
               "prusa-slicer"
             ]
           },
@@ -821,7 +826,7 @@
             "maximum": 1000
           },
           "orient": {
-            "description": "Let the slicer turn the model to the orientation it prints best in. Only bambu-studio and elegoo-slicer can",
+            "description": "Let the slicer turn the model to the orientation it prints best in. Only bambu-studio, elegoo-slicer and orca-slicer can",
             "type": "boolean"
           },
           "supports": {
@@ -927,6 +932,7 @@
                   "bambu-studio",
                   "creality-print",
                   "elegoo-slicer",
+                  "orca-slicer",
                   "prusa-slicer"
                 ]
               },
@@ -1319,6 +1325,7 @@
               "bambu-studio",
               "creality-print",
               "elegoo-slicer",
+              "orca-slicer",
               "prusa-slicer"
             ]
           },
@@ -1679,6 +1686,7 @@
               "bambu-studio",
               "creality-print",
               "elegoo-slicer",
+              "orca-slicer",
               "prusa-slicer"
             ]
           },
@@ -1784,6 +1792,7 @@
                     "bambu-studio",
                     "creality-print",
                     "elegoo-slicer",
+                    "orca-slicer",
                     "prusa-slicer"
                   ]
                 },
@@ -1894,6 +1903,10 @@
                 "name": {
                   "type": "string"
                 },
+                "vendor": {
+                  "type": "string",
+                  "description": "The brand folder the preset ships in, such as BBL, Creality or Voron. OrcaSlicer has about 70"
+                },
                 "printer_model": {
                   "type": [
                     "string",
@@ -1934,6 +1947,7 @@
               },
               "required": [
                 "name",
+                "vendor",
                 "printer_model",
                 "plate_types",
                 "default_process",
@@ -2522,7 +2536,7 @@
                   "file": {
                     "type": "string",
                     "format": "binary",
-                    "description": ".json, .zip, .bbscfg, .bbsflmt, .elegoo_printer or .elegoo_filament (Bambu Studio, Creality Print, ElegooSlicer), or .ini (PrusaSlicer). At most 1 MB"
+                    "description": ".json, .zip, .bbscfg, .bbsflmt, .elegoo_printer, .elegoo_filament, .orca_printer or .orca_filament (Bambu Studio, Creality Print, ElegooSlicer, OrcaSlicer), or .ini (PrusaSlicer). At most 1 MB"
                   },
                   "slicer": {
                     "type": "string",
@@ -2531,6 +2545,7 @@
                       "bambu-studio",
                       "creality-print",
                       "elegoo-slicer",
+                      "orca-slicer",
                       "prusa-slicer"
                     ]
                   }
